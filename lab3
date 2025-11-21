@@ -1,0 +1,149 @@
+#include <iostream>
+#include <string>
+#include <locale.h>
+#include <list>
+#include <vector>
+#include <stdexcept> 
+
+using namespace std;
+
+class Error{
+protected:
+    string message;
+public:
+    Error(const string& msg) : message(msg) {}
+
+    void print() {
+        cout << message << endl;
+    }
+};
+
+class BadPointerError : public Error {
+public:
+    BadPointerError(const string& msg = "Ошибочный указатель") : Error(msg) {}
+};
+
+class ListOperationError : public Error {
+public:
+    ListOperationError(const string& msg = "Ошибка работы со списком") : Error(msg) {}
+};
+
+class InvalidIndexError : public Error {
+public:
+    InvalidIndexError(const string& msg = "Недопустимый индекс") : Error(msg) {}
+};
+
+class ListFullError : public Error {
+public:
+    ListFullError(const string& msg = "Список переполнен") : Error(msg) {}
+};
+
+template <typename T>
+class Array {
+private:
+    vector<T*> arr;
+public:
+    void add(T* ptr) {
+        arr.push_back(ptr);
+    }
+
+    size_t size() const {
+        return arr.size();
+    }
+
+    T* operator[](size_t index) {
+        if (index >= arr.size()) {
+            throw runtime_error("нет такого элемента");
+        }
+        return arr[index];
+    }
+
+    void print() {
+        int i = 0;
+        for (T* el : arr) {
+            cout << i++ << ": ";
+            el->print();
+        }
+    }
+};
+
+
+class Dog {
+private:
+    string name;
+    int age;
+public:
+    Dog(string n, int a) : name(n), age(a) {}
+
+    void print() {
+        cout << "Собака по имени " << name << ", возраст " << age << " лет" << endl;
+    }
+};
+
+
+
+int main() {
+
+    setlocale(LC_ALL, "Russian");
+    int arr[5];
+    int* ptr = nullptr;
+
+    Array<Error> errors;
+
+    
+    cout << "\nПроверка ошибок:" << endl;
+    
+    try {
+        char p = '0';
+
+        while (p != '5') {
+            cout << "\nВыберите :\n1. ошибочный указатель\n2. ошибка работы со списком\n3. недопустимый индекс\n4. список переполнен\n5. конец\n\n";
+            cin >> p;
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            switch (p) {
+            case '1':
+                //cout << ptr << endl;
+                errors.add(new BadPointerError());
+                break;
+            case '2':
+
+                errors.add(new ListOperationError());
+                break;
+            case '3':
+                //cout << arr[5] << endl;
+                errors.add(new InvalidIndexError());
+                break;
+            case '4':
+                /*for (int i = 0; i < 6; i++) {
+                    arr[i] = 0;
+                }*/
+                errors.add(new ListFullError());
+                break;
+            case '5':
+                cout << "\nКонец\n";
+                break;
+            default:
+                cout << "Ошибка: нет такого действия \n";
+            }
+        }
+        cout << endl << "Ошибки:" << endl;
+        errors.print();
+
+        cout << endl << "Проверка шаблонного класса с другими типами: " << endl;
+        Array<Dog> dogs;
+        dogs.add(new Dog("Мухтар", 7));
+        dogs.add(new Dog("Рекс", 5));
+        dogs.add(new Dog("Джим", 9));
+        cout << "Собаки: " << endl;
+        dogs.print();
+
+
+        cout << endl << "Проверка на runtime" << endl;
+        errors[errors.size()]->print();
+    }
+    catch (const std::runtime_error& e) {
+        std::cout << "Перехвачено исключение: " << e.what() << std::endl;
+    }
+
+    return 0;
+}
